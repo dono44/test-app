@@ -41,7 +41,7 @@ jobs:
       - name: Compile XMRig for Android ARM64
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006"
-          ./scripts/build-xmrig-android.sh
+          bash ./scripts/build-xmrig-android.sh
 
       - name: Verify native executable exists
         run: |
