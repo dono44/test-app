@@ -10,6 +10,7 @@ if [[ ! -d "$NDK" ]]; then
   echo "Android NDK not found: $NDK" >&2
   exit 1
 fi
+
 export ANDROID_HOME="${ANDROID_HOME:-$(dirname "$(dirname "$NDK")")}"
 export ANDROID_NDK_HOME="$NDK"
 export ANDROID_NDK_ROOT="$NDK"
@@ -21,11 +22,25 @@ if [[ ! -d "$BUILDER_DIR/.git" ]]; then
   mkdir -p "$(dirname "$BUILDER_DIR")"
   git clone https://github.com/XMRig-for-Android/xmrig-for-android.git "$BUILDER_DIR"
 fi
+
 git -C "$BUILDER_DIR" fetch --depth 1 origin "$BUILDER_COMMIT"
 git -C "$BUILDER_DIR" checkout --detach "$BUILDER_COMMIT"
 
-# Do not apply the optional third-party donation-strategy patch.
-rm -f "$BUILDER_DIR/xmrig/lib-builder/xmrig.patch"
+# The upstream helper always passes its optional donation-strategy patch.
+# Remove that argument rather than applying a patch that redirects donation traffic.
+UPSTREAM_BUILD="$BUILDER_DIR/xmrig/lib-builder/build.sh"
+python3 - "$UPSTREAM_BUILD" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = 'build_xmrig_variant xmrig https://github.com/xmrig/xmrig.git "$XMRIG_VERSION" "$BASE_DIR/xmrig.patch"'
+new = 'build_xmrig_variant xmrig https://github.com/xmrig/xmrig.git "$XMRIG_VERSION"'
+if old not in text:
+    raise SystemExit("Expected upstream XMRig build invocation not found; refusing an unverified edit.")
+path.write_text(text.replace(old, new, 1), encoding="utf-8")
+PY
 
 make -C "$BUILDER_DIR/xmrig/lib-builder" xmrig
 

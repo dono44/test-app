@@ -5,6 +5,10 @@ on:
   push:
     branches: [ main ]
 
+concurrency:
+  group: darko-miner-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -21,8 +25,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub's Ubuntu runners already have Android command-line tools.
-      # Do not request the removed legacy "tools" package.
       - name: Accept Android SDK licenses and install packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
@@ -36,7 +38,7 @@ jobs:
       - name: Install native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool build-essential cmake ninja-build git perl file
+          sudo apt-get install -y autoconf automake libtool build-essential cmake ninja-build git perl file python3
 
       - name: Compile XMRig for Android ARM64
         run: |
@@ -55,6 +57,13 @@ jobs:
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify APK contains ARM64 miner
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep "lib/arm64-v8a/libxmrig.so"
+          unzip -l "$APK" | grep "lib/arm64-v8a/libc++_shared.so"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
