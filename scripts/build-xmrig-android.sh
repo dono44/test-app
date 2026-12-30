@@ -2,37 +2,50 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$ROOT/xmrig-src"
-BUILD="$ROOT/xmrig-build"
+BUILDER_DIR="$ROOT/.build-tools/xmrig-for-android"
+BUILDER_COMMIT="9e227e960863057b230b9d6c5c517e4d4b934fba"
+NDK="${ANDROID_NDK_HOME:-${ANDROID_HOME:-}/ndk/27.1.12297006}"
 
-: "${ANDROID_NDK_HOME:?ANDROID_NDK_HOME must point to the Android NDK}"
-TOOLCHAIN="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
-[[ -f "$TOOLCHAIN" ]] || {
-  echo "Android NDK toolchain not found: $TOOLCHAIN" >&2
+if [[ ! -d "$NDK" ]]; then
+  echo "Android NDK not found: $NDK" >&2
   exit 1
-}
-
-if [[ ! -d "$SRC/.git" ]]; then
-  git clone --depth 1 --recurse-submodules https://github.com/xmrig/xmrig.git "$SRC"
 fi
+export ANDROID_HOME="${ANDROID_HOME:-$(dirname "$(dirname "$NDK")")}"
+export ANDROID_NDK_HOME="$NDK"
+export ANDROID_NDK_ROOT="$NDK"
+export ABIS="arm64-v8a"
+export ANDROID_API="29"
+export JOBS="${JOBS:-2}"
 
-cmake -S "$SRC" -B "$BUILD" -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
-  -DANDROID_ABI=arm64-v8a \
-  -DANDROID_PLATFORM=android-26 \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DWITH_HWLOC=OFF -DWITH_OPENCL=OFF -DWITH_CUDA=OFF \
-  -DWITH_TLS=OFF -DWITH_ASM=OFF
+if [[ ! -d "$BUILDER_DIR/.git" ]]; then
+  mkdir -p "$(dirname "$BUILDER_DIR")"
+  git clone https://github.com/XMRig-for-Android/xmrig-for-android.git "$BUILDER_DIR"
+fi
+git -C "$BUILDER_DIR" fetch --depth 1 origin "$BUILDER_COMMIT"
+git -C "$BUILDER_DIR" checkout --detach "$BUILDER_COMMIT"
 
-cmake --build "$BUILD" --config Release --parallel 2
+# Do not apply the optional third-party donation-strategy patch.
+rm -f "$BUILDER_DIR/xmrig/lib-builder/xmrig.patch"
 
-BIN="$(find "$BUILD" -type f -name xmrig -perm -111 -print -quit)"
-[[ -n "$BIN" ]] || {
-  echo "XMRig binary not produced by the Android NDK build." >&2
+make -C "$BUILDER_DIR/xmrig/lib-builder" xmrig
+
+BUILT="$BUILDER_DIR/xmrig/lib-builder/build/src/xmrig/build/arm64-v8a/xmrig"
+if [[ ! -f "$BUILT" ]]; then
+  echo "XMRig binary not found at expected path: $BUILT" >&2
+  find "$BUILDER_DIR/xmrig/lib-builder/build" -type f -name xmrig -print || true
   exit 1
-}
+fi
 
 DEST="$ROOT/app/src/main/jniLibs/arm64-v8a"
 mkdir -p "$DEST"
-install -m 0755 "$BIN" "$DEST/libxmrig.so"
+install -m 0755 "$BUILT" "$DEST/libxmrig.so"
+
+CXX_RUNTIME="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+if [[ -f "$CXX_RUNTIME" ]]; then
+  install -m 0644 "$CXX_RUNTIME" "$DEST/libc++_shared.so"
+fi
+
+echo "=== Binary verification ==="
 file "$DEST/libxmrig.so"
+readelf -h "$DEST/libxmrig.so" | grep -E 'Class:|Machine:'
+readelf -d "$DEST/libxmrig.so" | grep NEEDED || true
