@@ -130,8 +130,8 @@ public class MinerService extends Service {
                     .start();
 
             final Process runningProcess = miner;
-            saveState("EN COURS", "connexion au pool…", "attente du premier relevé", 0);
-            logLine("Processus XMRig lancé (PID " + runningProcess.pid() + ").");
+            saveState("EN COURS", "connexion au pool…", "attente du premier relevé", System.currentTimeMillis());
+            logLine("Processus XMRig lancé. Attente des informations du pool…");
             updateNotification("Moteur lancé • connexion au pool…");
 
             Thread reader = new Thread(() -> readMinerOutput(runningProcess),
