@@ -18,8 +18,10 @@ Le script de construction utilise la chaîne de compilation publiée par le proj
 - Identifiant du worker DOT : configuré dans `MinerService.java`
 
 ## État et limites connus
-- Le workflow doit encore terminer avec succès pour confirmer que XMRig compile avec la toolchain NDK actuelle. En cas d'échec, consulter les journaux Actions ; aucun APK ne sera alors disponible.
-- La version actuelle consigne la sortie du moteur dans Logcat sous le tag `DARKO_MINER`. Elle n'affiche pas encore le hashrate dans l'interface.
+- Le workflow GitHub Actions doit terminer avec succès après chaque modification pour produire l'APK mis à jour. La compilation réussie confirme la construction, pas le fonctionnement réel sur tous les téléphones.
+- La version 2.1 affiche dans l'application un tableau de bord : état du moteur, connexion au pool, hashrate lorsque XMRig le publie, compteurs de shares et journal des 120 dernières lignes.
+- Les messages XMRig sont aussi enregistrés dans le fichier privé de l'application `darkominer.log`; le bouton **PARTAGER LES LOGS** prépare un rapport partageable.
+- Les événements restent consultables après fermeture/réouverture de l'écran. Les statistiques dépendent des messages réellement envoyés par le moteur et par le pool.
 - Le service démarre uniquement après action de l'utilisateur et ne redémarre pas après un redémarrage du téléphone.
 - RandomX est très exigeant : risque de surchauffe, consommation élevée, vieillissement accéléré de la batterie et rentabilité probablement faible sur téléphone.
 - Vérifier auprès d'UnMineable que le port, l'algorithme et le format du worker sont acceptés pour le paiement DOT.
