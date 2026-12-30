@@ -17,6 +17,11 @@ Le script de construction utilise la chaîne de compilation publiée par le proj
 - Algorithme demandé : RandomX (`rx`)
 - Identifiant du worker DOT : configuré dans `MinerService.java`
 
+## Écran et veille
+- La version 2.2 utilise `FLAG_KEEP_SCREEN_ON` : l'écran reste allumé tant que DARKO MINER est visible au premier plan.
+- Lorsque l'utilisateur quitte l'application ou verrouille volontairement le téléphone, l'écran peut s'éteindre normalement ; le verrou partiel du service maintient le processeur éveillé pendant le minage.
+- Android et les réglages du fabricant peuvent limiter l'exécution en arrière-plan ; désactiver l'optimisation batterie pour DARKO MINER si le fabricant interrompt le service.
+
 ## État et limites connus
 - Le workflow GitHub Actions doit terminer avec succès après chaque modification pour produire l'APK mis à jour. La compilation réussie confirme la construction, pas le fonctionnement réel sur tous les téléphones.
 - La version 2.1 affiche dans l'application un tableau de bord : état du moteur, connexion au pool, hashrate lorsque XMRig le publie, compteurs de shares et journal des 120 dernières lignes.
