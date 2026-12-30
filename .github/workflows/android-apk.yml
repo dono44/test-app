@@ -12,29 +12,50 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout DARKO MINER
         uses: actions/checkout@v4
+
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install Android NDK and SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-      - name: Install native build tools
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build git file
+
+      # GitHub's Ubuntu runners already have Android command-line tools.
+      # Do not request the removed legacy "tools" package.
+      - name: Accept Android SDK licenses and install packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.1.12297006" \
+            "cmake;3.22.1"
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool build-essential cmake ninja-build git perl file
+
       - name: Compile XMRig for Android ARM64
         run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006"
           ./scripts/build-xmrig-android.sh
+
+      - name: Verify native executable exists
+        run: |
+          test -x app/src/main/jniLibs/arm64-v8a/libxmrig.so
+          readelf -h app/src/main/jniLibs/arm64-v8a/libxmrig.so | grep -E 'Machine:.*AArch64'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
