@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -49,6 +50,8 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        // Keep the display awake while DARKO MINER is visible in the foreground.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         buildScreen();
         refreshScreen(true);
@@ -77,8 +80,16 @@ public class MainActivity extends Activity {
         subtitle.setTextColor(Color.LTGRAY);
         subtitle.setTextSize(13);
         subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0, 0, 0, dp(18));
+        subtitle.setPadding(0, 0, 0, dp(8));
         content.addView(subtitle);
+
+        TextView awakeInfo = new TextView(this);
+        awakeInfo.setText("ÉCRAN MAINTENU ALLUMÉ tant que cette application reste ouverte.");
+        awakeInfo.setTextColor(0xff77c9b0);
+        awakeInfo.setTextSize(12);
+        awakeInfo.setGravity(Gravity.CENTER);
+        awakeInfo.setPadding(0, 0, 0, dp(18));
+        content.addView(awakeInfo);
 
         LinearLayout statusCard = card(content, "ÉTAT DU MINAGE");
         stateView = value(statusCard, "ARRÊTÉ", 22, Color.WHITE);
