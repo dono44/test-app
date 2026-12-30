@@ -1,0 +1,8 @@
+.gradle/
+**/build/
+local.properties
+xmrig-src/
+xmrig-build/
+*.iml
+.idea/
+.DS_Store
