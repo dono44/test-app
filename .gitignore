@@ -3,6 +3,7 @@
 local.properties
 xmrig-src/
 xmrig-build/
+.build-tools/
 *.iml
 .idea/
 .DS_Store
